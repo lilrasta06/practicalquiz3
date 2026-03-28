@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Solar System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      background: #030008;
+      overflow: hidden;
+      font-family: 'Rajdhani', sans-serif;
+      cursor: default;
+      user-select: none;
+    }
+
+    canvas { display: block; }
+
+    /* ── Vignette ── */
+    body::before {
+      content:'';
+      position:fixed; inset:0;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(2,0,10,0.85) 100%);
+      pointer-events:none;
+      z-index:10;
+    }
+
+    /* ── Title – top center ── */
+    #title {
+      position:fixed;
+      top:26px; left:50%;
+      transform:translateX(-50%);
+      text-align:center;
+      pointer-events:none;
+      z-index:100;
+    }
+    #title h1 {
+      font-family:'Share Tech Mono', monospace;
+      font-size:20px;
+      font-weight:400;
+      letter-spacing:12px;
+      color:#e8b04a;
+      text-shadow: 0 0 20px #e8b04a99, 0 0 50px #e8b04a33;
+      text-transform:uppercase;
+    }
+    #title p {
+      font-size:11px;
+      letter-spacing:5px;
+      color:#9966cc88;
+      margin-top:5px;
+      text-transform:uppercase;
+      font-family:'Rajdhani', sans-serif;
+      font-weight:300;
+    }
+
+    /* ── Bottom control bar ── */
+    #controls {
+      position:fixed;
+      bottom:0; left:0; right:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:0;
+      background: linear-gradient(to top, rgba(8,0,20,0.95), rgba(8,0,20,0.5));
+      border-top:1px solid rgba(232,176,74,0.2);
+      padding:14px 30px;
+      z-index:100;
+      flex-wrap:wrap;
+    }
+
+    .sep {
+      width:1px; height:28px;
+      background:rgba(232,176,74,0.2);
+      margin:0 18px;
+    }
+
+    .cbtn {
+      background:transparent;
+      border:1px solid rgba(232,176,74,0.3);
+      color:#e8b04a;
+      font-family:'Share Tech Mono', monospace;
+      font-size:10px;
+      letter-spacing:2px;
+      padding:7px 16px;
+      border-radius:2px;
+      cursor:pointer;
+      text-transform:uppercase;
+      transition:all 0.18s;
+      position:relative;
+      overflow:hidden;
+    }
+    .cbtn::before {
+      content:'';
+      position:absolute;
+      inset:0;
+      background:rgba(232,176,74,0);
+      transition:background 0.18s;
+    }
+    .cbtn:hover::before, .cbtn.on::before {
+      background:rgba(232,176,74,0.15);
+    }
+    .cbtn.on {
+      border-color:#e8b04a;
+      box-shadow:0 0 10px rgba(232,176,74,0.3), inset 0 0 6px rgba(232,176,74,0.1);
+      color:#ffe0a0;
+    }
+    .cbtn:hover { border-color:#e8b04aaa; color:#ffe0a0; }
+
+    .speed-group {
+      display:flex; align-items:center; gap:10px;
+      color:#e8b04a88;
+      font-family:'Share Tech Mono', monospace;
+      font-size:10px;
+      letter-spacing:2px;
+    }
+    input[type=range] {
+      width:100px;
+      accent-color:#e8b04a;
+      cursor:pointer;
+    }
+    #spdVal { color:#e8b04a; min-width:28px; }
+
+    /* ── Planet tooltip ── */
+    #tip {
+      position:fixed;
+      pointer-events:none;
+      z-index:200;
+      display:none;
+    }
+    .tip-inner {
+      background:rgba(5,0,15,0.92);
+      border:1px solid #e8b04a55;
+      border-top:2px solid #e8b04a;
+      padding:12px 18px;
+      min-width:170px;
+      backdrop-filter:blur(8px);
+    }
+    .tip-inner h3 {
+      font-family:'Share Tech Mono', monospace;
+      font-size:13px;
+      color:#e8b04a;
+      letter-spacing:3px;
+      margin-bottom:8px;
+    }
+    .tip-row {
+      display:flex;
+      justify-content:space-between;
+      font-size:11px;
+      color:#9977bb;
+      margin:3px 0;
+      letter-spacing:1px;
+      gap:16px;
+    }
+    .tip-row b { color:#ddd; font-weight:400; }
+  </style>
+</head>
+<body>
+
+<div id="title">
+  <h1>Solar System</h1>
+  <p>Interactive 3D Simulation</p>
+</div>
+
+<div id="tip">
+  <div class="tip-inner">
+    <h3 id="t-name">PLANET</h3>
+    <div class="tip-row"><span>SPEED</span><b id="t-speed">—</b></div>
+    <div class="tip-row"><span>DISTANCE</span><b id="t-dist">—</b></div>
+    <div class="tip-row"><span>CLASS</span><b id="t-type">—</b></div>
+  </div>
+</div>
+
+<div id="controls">
+  <button class="cbtn" id="btnPause">⏸ PAUSE</button>
+  <div class="sep"></div>
+  <div class="speed-group">
+    SPD:
+    <input type="range" id="spdSlider" min="0.1" max="5" step="0.1" value="1"/>
+    <span id="spdVal">1.0×</span>
+  </div>
+  <div class="sep"></div>
+  <button class="cbtn on" id="btnTop">TOP VIEW</button>
+  <button class="cbtn"    id="btnSide">SIDE VIEW</button>
+  <div class="sep"></div>
+  <button class="cbtn on" id="btnOrbits">ORBITS</button>
+  <button class="cbtn on" id="btnLabels">LABELS</button>
+</div>
+
+<canvas id="c"></canvas>
+<script src="script/main.js"></script>
+</body>
+</html>
